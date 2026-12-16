@@ -1,0 +1,19 @@
+# Kubernetes credentials
+kubeconfig
+kubeconfig.*
+*.kubeconfig
+k3s.yaml
+
+# Secrets and certificates
+*.key
+*.pem
+*.p12
+*.pfx
+.env
+.env.*
+
+# Logs
+*.log
+
+# Temporary files
+*.tmp
