@@ -1,40 +1,35 @@
-#!/bin/bash
+#!/usr/bin/env bash
 set -euo pipefail
 
-export KUBECONFIG="${KUBECONFIG:-/etc/rancher/k3s/k3s.yaml}"
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=common.sh
+source "${SCRIPT_DIR}/common.sh"
 
-NAMESPACE="kafka"
-CLUSTER="my-cluster"
-TOPIC="demo-topic"
-NODE_POOL="dual-role"
+require_commands kubectl
+check_kubernetes_connection
 
 echo "Cleaning up Kafka Demo..."
 
-# Check Kubernetes connection
-kubectl cluster-info >/dev/null
-
-# Confirm before deleting
-read -r -p "Delete Kafka Demo resources? (y/N): " confirm
+if ! read -r -p "Delete Kafka Demo resources? (y/N): " confirm; then
+    confirm="n"
+fi
 
 if [[ "$confirm" != "y" && "$confirm" != "Y" ]]; then
     echo "Cleanup cancelled."
     exit 0
 fi
 
-# Delete Kafka Topic
 echo "Deleting Kafka Topic..."
-kubectl delete kafkatopic "$TOPIC" \
-    -n "$NAMESPACE" --ignore-not-found
+kubectl delete kafkatopic "${TOPIC}" \
+    -n "${NAMESPACE}" --ignore-not-found
 
-# Delete Kafka Cluster
 echo "Deleting Kafka Cluster..."
-kubectl delete kafka "$CLUSTER" \
-    -n "$NAMESPACE" --ignore-not-found
+kubectl delete kafka "${CLUSTER}" \
+    -n "${NAMESPACE}" --ignore-not-found
 
-# Delete Kafka Node Pool
 echo "Deleting Kafka Node Pool..."
-kubectl delete kafkanodepool "$NODE_POOL" \
-    -n "$NAMESPACE" --ignore-not-found
+kubectl delete kafkanodepool "${NODE_POOL}" \
+    -n "${NAMESPACE}" --ignore-not-found
 
 echo "Cleanup completed!"
 echo "Strimzi Operator and K3s are preserved."

@@ -20,11 +20,12 @@ K3s cluster
 └── kafka namespace
     ├── Strimzi Cluster Operator
     ├── KafkaNodePool (dual-role)
-    └── Kafka cluster (my-cluster)
-        ├── Internal listener: my-cluster-kafka-bootstrap:9092
-        └── KafkaTopic: demo-topic
-            ├── Producer
-            └── Consumer
+    ├── Kafka cluster (my-cluster)
+    │   ├── Internal listener: my-cluster-kafka-bootstrap:9092
+    │   └── KafkaTopic: demo-topic
+    │       ├── Producer
+    │       └── Consumer
+    └── Kafka UI
 ```
 
 The included [Kafka configuration](config/kafka-cluster.yaml) creates one
@@ -56,7 +57,7 @@ The install script:
 2. Installs Strimzi `1.4.0` with Helm.
 3. Deploys the `dual-role` Kafka node pool and `my-cluster` Kafka resource.
 4. Creates the `demo-topic` topic.
-5. Waits for all Kafka resources to become ready.
+5. Deploys Kafka UI and waits for it to become available.
 
 The scripts default `KUBECONFIG` to `/etc/rancher/k3s/k3s.yaml` unless it is
 already set.
@@ -75,6 +76,7 @@ helm install strimzi \
 
 kubectl apply -f config/kafka-cluster.yaml
 kubectl apply -f config/kafka-topic.yaml
+kubectl apply -f config/kafka-ui.yaml
 ```
 
 ## Verify the Deployment
@@ -85,6 +87,7 @@ kubectl get pods -n kafka
 kubectl get kafka -n kafka
 kubectl get kafkanodepool -n kafka
 kubectl get kafkatopic -n kafka
+kubectl get deployment kafka-ui -n kafka
 ```
 
 The Kafka resource and topic should eventually show as ready. Wait for the
@@ -96,7 +99,20 @@ kubectl wait kafka/my-cluster -n kafka \
 
 kubectl wait kafkatopic/demo-topic -n kafka \
   --for=condition=Ready --timeout=300s
+
+kubectl rollout status deployment/kafka-ui -n kafka --timeout=300s
 ```
+
+## Kafka UI
+
+Forward the UI service to your local machine:
+
+```bash
+kubectl port-forward service/kafka-ui -n kafka 8080:8080
+```
+
+Open [http://localhost:8080](http://localhost:8080). Keep the port-forward
+command running while using the UI; press `Ctrl+C` to stop it.
 
 ## Produce and Consume Messages
 
